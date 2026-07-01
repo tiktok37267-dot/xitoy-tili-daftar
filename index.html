@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Oddiy Qaydlar</title>
+    <title>Oddiy Varoq</title>
     <style>
-        /* OQ-QORA VA ODDIY DIZAYN (TELEFON ZAMETKASI KABI) */
+        /* OQ-QORA ODDIY TELEFON BLOKNOTI DIZAYNI */
         :root {
             --bg: #ffffff;
             --text: #000000;
-            --border: #cccccc;
-            --box-bg: #f9f9f9;
+            --border: #e0e0e0;
+            --panel: #f5f5f5;
         }
         [data-theme="dark"] {
             --bg: #121212;
             --text: #ffffff;
-            --border: #333333;
-            --box-bg: #1e1e1e;
+            --border: #292929;
+            --panel: #1e1e1e;
         }
         * {
             box-sizing: border-box;
@@ -27,175 +27,213 @@
         body {
             background-color: var(--bg);
             color: var(--text);
-            padding: 15px;
             display: flex;
             justify-content: center;
+            min-height: 100vh;
         }
         .container {
             width: 100%;
-            max-width: 450px;
-        }
-        .header {
+            max-width: 500px;
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            padding: 10px;
+            position: relative;
+        }
+        /* TEPADAGI PANEL */
+        .top-bar {
+            display: flex;
             align-items: center;
-            margin-bottom: 15px;
+            gap: 10px;
+            padding: 5px 0 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .search-box {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            background-color: var(--panel);
+            color: var(--text);
+            border-radius: 8px;
+            outline: none;
+            font-size: 0.95rem;
+        }
+        .info-badge {
+            font-size: 0.8rem;
+            color: gray;
+            white-space: nowrap;
         }
         .theme-btn {
             background: none;
             border: 1px solid var(--border);
             color: var(--text);
-            padding: 5px 10px;
+            padding: 6px 10px;
             cursor: pointer;
-            border-radius: 5px;
-            font-size: 0.8rem;
-        }
-        .counter {
+            border-radius: 8px;
             font-size: 0.85rem;
-            color: gray;
-            margin-bottom: 5px;
         }
-        /* ODDIY VAROQ (TEXTAREA) */
-        .notepad {
+        /* ASOSIY OQ QOG'OZ (MATN EDITORI) */
+        .paper-textarea {
             width: 100%;
-            height: 180px;
+            flex: 1;
             background-color: var(--bg);
             color: var(--text);
-            border: 1px solid var(--border);
-            padding: 10px;
-            font-size: 1rem;
+            border: none;
+            padding: 15px 5px;
+            font-size: 1.1rem;
+            line-height: 1.6;
             outline: none;
             resize: none;
-            border-radius: 5px;
-            margin-bottom: 15px;
+            font-family: inherit;
         }
-        /* QIDIRUV QUTISI */
-        .search-box {
-            width: 100%;
-            padding: 8px;
-            border: 1px solid var(--border);
-            background-color: var(--bg);
-            color: var(--text);
-            border-radius: 5px;
-            margin-bottom: 15px;
-            outline: none;
-        }
-        /* KO'RINISH JOYI */
-        .words-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-        .word-item {
-            background-color: var(--box-bg);
-            border: 1px solid var(--border);
-            padding: 10px;
-            border-radius: 5px;
+        /* SO'Z BELGILANGANDA CHIQADIGAN OVOZ TUGMASI (FLOATING TOOLBAR) */
+        .speak-toolbar {
+            position: absolute;
+            display: none;
+            background-color: #333333;
+            color: #ffffff;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
             cursor: pointer;
-            display: flex;
-            justify-content: space-between;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
             align-items: center;
-            font-size: 0.95rem;
+            gap: 5px;
+            transform: translate(-50%, -130%);
+            transition: opacity 0.1s;
         }
-        .word-item:active {
-            opacity: 0.7;
-        }
-        .speaker-icon {
-            font-size: 0.9rem;
-            opacity: 0.6;
+        .speak-toolbar:active {
+            background-color: #555555;
         }
     </style>
 </head>
 <body>
 
     <div class="container">
-        <div class="header">
-            <h3>Qaydlarim</h3>
-            <button class="theme-btn" onclick="toggleTheme()">Mavzu 🌓</button>
+        <div class="top-bar">
+            <input type="text" id="search-input" class="search-box" placeholder="Matndan so'z qidirish..." oninput="highlightSearch()">
+            <div class="info-badge" id="line-counter">Qatorlar: 0</div>
+            <button class="theme-btn" onclick="toggleTheme()">🌓</button>
         </div>
 
-        <div class="counter" id="line-count">Qatorlar: 0</div>
+        <textarea id="main-editor" class="paper-textarea" placeholder="Shunday oddiy yozing...&#10;Belgilangan so'zni o'qitish uchun ustiga bosib tanlang." oninput="handleTextChange()" onselect="handleTextSelection()"></textarea>
 
-        <textarea id="note-area" class="notepad" placeholder="Shunday oddiy yozing:&#10;ránhòu - ra hov - keyin&#10;Yòu - yo - yana" oninput="updateNotebook()"></textarea>
-
-        <input type="text" id="search-input" class="search-box" placeholder="So'zni qidirish..." oninput="filterWords()">
-
-        <div class="words-list" id="output-list"></div>
+        <div id="speak-menu" class="speak-toolbar" onclick="speakSelectedText()">
+            <span>Ovoz berish</span> 🔊
+        </div>
     </div>
 
     <script>
-        let allLines = [];
+        let selectedText = "";
 
-        // Sayt ochilganda xotiradan ma'lumotni yuklash
+        // Sayt yuklanganda xotiradan ma'lumotlarni tiklash
         document.addEventListener("DOMContentLoaded", () => {
-            if (localStorage.getItem("theme") === "dark") {
+            if (localStorage.getItem("paper_theme") === "dark") {
                 document.documentElement.setAttribute("data-theme", "dark");
             }
             
-            const savedText = localStorage.getItem("my_simple_notes");
-            if (savedText) {
-                document.getElementById("note-area").value = savedText;
-                updateNotebook();
+            const savedContent = localStorage.getItem("my_paper_note");
+            if (savedContent) {
+                document.getElementById("main-editor").value = savedContent;
             }
-        });
-
-        // Varoqqa yozilganda ishlaydigan funksiya
-        function updateNotebook() {
-            const text = document.getElementById("note-area").value;
-            localStorage.setItem("my_simple_notes", text); // Xotiraga saqlash
-
-            // Qatorlarga ajratish
-            allLines = text.split("\n").filter(line => line.trim() !== "");
+            countLines();
             
-            // Qatorlar sonini yangilash
-            document.getElementById("line-count").innerText = "Qatorlar: " + allLines.length;
-
-            filterWords(); // Ro'yxatni chizish
-        }
-
-        // Ro'yxatni ekranga chiqarish va qidirish
-        function filterWords() {
-            const query = document.getElementById("search-input").value.toLowerCase().trim();
-            const listContainer = document.getElementById("output-list");
-            listContainer.innerHTML = "";
-
-            allLines.forEach(line => {
-                if (line.toLowerCase().includes(query)) {
-                    const item = document.createElement("div");
-                    item.className = "word-item";
-                    item.innerHTML = `<span>${line}</span> <span class="speaker-icon">🔊</span>`;
-                    
-                    // Ustiga bosganda faqat birinchi so'zni (Pinyin) Google ovozda aytadi
-                    item.onclick = () => {
-                        const firstWord = line.split("-")[0].trim();
-                        speak(firstWord);
-                    };
-                    
-                    listContainer.appendChild(item);
+            // Ekran bosilganda ovoz panelini yopish logikasi
+            document.addEventListener("mousedown", (e) => {
+                const menu = document.getElementById("speak-menu");
+                if (e.target.id !== "main-editor" && e.target.id !== "speak-menu" && !menu.contains(e.target)) {
+                    menu.style.display = "none";
                 }
             });
+        });
+
+        // Matn o'zgarganda ishlaydi
+        function handleTextChange() {
+            const text = document.getElementById("main-editor").value;
+            localStorage.setItem("my_paper_note", text); // Avtomatik saqlash
+            countLines();
         }
 
-        // Google ovoz chiqarish funksiyasi
-        function speak(text) {
-            if ('speechSynthesis' in window) {
-                window.speechSynthesis.cancel();
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.lang = 'zh-CN'; // Xitoycha talaffuz
-                utterance.rate = 0.85;
-                window.speechSynthesis.speak(utterance);
+        // Qatorlarni hisoblash
+        function countLines() {
+            const text = document.getElementById("main-editor").value;
+            const lines = text.split("\n").filter(line => line.trim() !== "").length;
+            document.getElementById("line-counter").innerText = "Qatorlar: " + lines;
+        }
+
+        // MATN ICHIDAN SO'Z BELGILANGANDA (SELECT) ISHLAYDIGAN FUNKSIYA
+        function handleTextSelection() {
+            const editor = document.getElementById("main-editor");
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            
+            // Agar biror matn belgilangan bo'lsa
+            if (start !== end) {
+                selectedText = editor.value.substring(start, end).trim();
+                
+                if (selectedText.length > 0) {
+                    const menu = document.getElementById("speak-menu");
+                    
+                    // Sichqoncha yoki barmoq turgan joy koordinatasini taxminan hisoblash
+                    // Tugmani qulay joyda ko'rsatish uchun teparoqqa joylaymiz
+                    menu.style.left = "50%";
+                    menu.style.top = "20%"; 
+                    menu.style.display = "flex";
+                }
+            } else {
+                document.getElementById("speak-menu").style.display = "none";
             }
         }
 
-        // Oq-qora mavzuni almashtirish
+        // GOOGLE OVOZDA BELGILANGAN MATNNI O'QISH
+        function speakSelectedText() {
+            if (!selectedText) return;
+
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Eski ovoz ijrosini to'xtatish
+                
+                // Matn ichida tire bo'lsa faqat birinchi qismini olish (Pinyin uchun qulaylik)
+                const cleanText = selectedText.split("-")[0].trim();
+
+                const utterance = new SpeechSynthesisUtterance(cleanText);
+                utterance.lang = 'zh-CN'; // Xitoycha Google talaffuzi
+                utterance.rate = 0.85;    // Tushunarli tezlik
+                
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("Ovoz tizimi brauzeringizda qo'llab-quvvatlanmaydi.");
+            }
+            
+            // Ovoz berib bo'lingach menyuni yopish
+            document.getElementById("speak-menu").style.display = "none";
+        }
+
+        // MATNDAN QIDIRUV (ODDIY FUNKSIYA)
+        function highlightSearch() {
+            const query = document.getElementById("search-input").value.toLowerCase().trim();
+            const editor = document.getElementById("main-editor");
+            
+            if (!query) return;
+
+            const text = editor.value;
+            const index = text.toLowerCase().indexOf(query);
+            
+            if (index !== -1) {
+                editor.focus();
+                editor.setSelectionRange(index, index + query.length);
+            }
+        }
+
+        // MAVZUNI O'ZGARTIRISH (OQ / QORA)
         function toggleTheme() {
             const currentTheme = document.documentElement.getAttribute("data-theme");
             if (currentTheme === "dark") {
                 document.documentElement.removeAttribute("data-theme");
-                localStorage.setItem("theme", "light");
+                localStorage.setItem("paper_theme", "light");
             } else {
                 document.documentElement.setAttribute("data-theme", "dark");
-                localStorage.setItem("theme", "dark");
+                localStorage.setItem("paper_theme", "dark");
             }
         }
     </script>
